@@ -64,12 +64,32 @@ async function processUpdate() {
   const newPoints = engine.update(durationSeconds, isBad);
   const newState = engine.getState();
 
+  // Detect level change
+  const oldLevel = data.level || 'neutral';
+
   // Save new state and update timestamp
   await chrome.storage.local.set({
     points: newPoints,
     level: newState,
     lastCheckTime: now
   });
+
+  if (newState !== oldLevel) {
+    console.log(`Level changed: ${oldLevel} -> ${newState}`);
+    // Notify active tab for animation
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tabs.length > 0) {
+      try {
+        await chrome.tabs.sendMessage(tabs[0].id, {
+          action: "show_evolution",
+          level: newState,
+          previousLevel: oldLevel
+        });
+      } catch (e) {
+        console.log("Could not send evolution message (tab likely inactive or restricted):", e);
+      }
+    }
+  }
 
   console.log(`[Update] Time: ${durationSeconds.toFixed(1)}s, URL: ${data.currentUrl}, Bad: ${isBad}, Points: ${newPoints.toFixed(1)}, Level: ${newState}`);
 }

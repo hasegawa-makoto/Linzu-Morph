@@ -1,0 +1,84 @@
+/* Container for the Evolution Animation */
+#linzu-evolution-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 2147483647; /* Max z-index */
+  pointer-events: none; /* Allow clicks to pass through */
+  display: flex;
+  justify-content: center; /* Initial alignment */
+  align-items: center;
+  overflow: hidden;
+}
+
+.linzu-character {
+  width: 200px; /* Adjust size as needed */
+  height: 200px;
+  position: absolute;
+}
+
+/* 1. Divine / Neutral Animation (Success) */
+/* Left to Right Parade */
+@keyframes linzu-slide-right {
+  0% {
+    left: -250px;
+    opacity: 0;
+    transform: scale(0.8) rotate(-5deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2) rotate(5deg);
+    filter: drop-shadow(0 0 20px gold);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    left: 100vw;
+    opacity: 0;
+    transform: scale(0.8) rotate(0deg);
+  }
+}
+
+.linzu-anim-divine {
+  animation: linzu-slide-right 4s ease-in-out forwards;
+  top: 40%; /* Vertically centered-ish */
+}
+
+/* 2. Monster Animation (Failure/Warning) */
+/* Top to Bottom Creepy Crawl with Shake */
+@keyframes linzu-creep-down {
+  0% {
+    top: -250px;
+    opacity: 0;
+    transform: translateX(0);
+  }
+  10% {
+    opacity: 1;
+    transform: translateX(-10px) rotate(10deg);
+  }
+  30% {
+    transform: translateX(10px) rotate(-10deg);
+  }
+  50% {
+    transform: translateX(-20px) scale(1.5);
+    filter: drop-shadow(0 0 10px red) invert(0.2);
+  }
+  70% {
+    transform: translateX(20px) rotate(5deg);
+  }
+  100% {
+    top: 100vh;
+    opacity: 0;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.linzu-anim-monster {
+  animation: linzu-creep-down 4s linear forwards;
+  left: calc(50% - 100px); /* Center horizontally */
+}

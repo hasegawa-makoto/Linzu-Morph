@@ -31,8 +31,17 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
+      "css": ["src/content/animations.css"],
       "js": ["src/content/content.js"],
       "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/default_theme/*.svg"
+      ],
+      "matches": ["<all_urls>"]
     }
   ]
 }
