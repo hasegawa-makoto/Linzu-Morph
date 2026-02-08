@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linzu-Morph</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Linzu-Morph</h1>
+
+    <div class="character-container">
+      <img id="character-img" src="../../assets/default_theme/neutral.svg" alt="Character">
+      <div id="level-display">Level: Neutral</div>
+    </div>
+
+    <div class="stats">
+      <p>Points: <span id="points-display">0</span></p>
+    </div>
+
+    <div class="controls">
+      <button id="toggle-blacklist-btn">Manage Blacklist</button>
+      <div id="blacklist-panel" class="hidden">
+        <textarea id="blacklist-input" rows="5" placeholder="Enter domains (one per line)"></textarea>
+        <button id="save-blacklist">Save</button>
+      </div>
+
+      <div class="backup-controls">
+        <button id="export-btn">Backup Data</button>
+        <button id="import-btn">Restore Data</button>
+        <input type="file" id="import-file" style="display: none;" accept=".json">
+      </div>
+    </div>
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
