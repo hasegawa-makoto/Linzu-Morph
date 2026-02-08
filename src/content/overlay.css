@@ -1,0 +1,116 @@
+/* Floating Focus Manager Widget */
+#linzu-focus-widget {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 140px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  z-index: 2147483646; /* Just below max */
+  font-family: 'Segoe UI', sans-serif;
+  color: #333;
+  transition: width 0.3s ease, height 0.3s ease, box-shadow 0.3s ease;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0.9;
+}
+
+#linzu-focus-widget:hover {
+  opacity: 1;
+}
+
+#linzu-focus-widget.minimized {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  background: #fff;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+}
+
+#linzu-focus-widget.glowing {
+  box-shadow: 0 0 10px rgba(0, 191, 255, 0.6);
+  border-color: #00bfff;
+}
+
+/* Header (Drag Handle) */
+.linzu-widget-header {
+  height: 24px;
+  background: #f8f9fa;
+  cursor: grab;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0 4px;
+  border-bottom: 1px solid #eee;
+}
+
+.linzu-widget-header:active {
+  cursor: grabbing;
+}
+
+.linzu-btn-icon {
+  width: 18px;
+  height: 18px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  color: #888;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+}
+
+.linzu-btn-icon:hover {
+  background: #eee;
+  color: #333;
+}
+
+/* Body */
+.linzu-widget-body {
+  padding: 8px;
+  text-align: center;
+}
+
+.linzu-timer-display {
+  font-size: 18px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 2px;
+  color: #333;
+}
+
+.linzu-status-text {
+  font-size: 9px;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Minimized State */
+.linzu-minimized-icon {
+  display: none;
+  font-size: 20px;
+  text-align: center;
+  line-height: 40px;
+  width: 100%;
+}
+
+#linzu-focus-widget.minimized .linzu-widget-header,
+#linzu-focus-widget.minimized .linzu-widget-body {
+  display: none;
+}
+
+#linzu-focus-widget.minimized .linzu-minimized-icon {
+  display: block;
+}

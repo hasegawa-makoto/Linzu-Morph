@@ -6,8 +6,11 @@ const DEFAULT_BLACKLIST = [
 
 // Initialize on install
 chrome.runtime.onInstalled.addListener(async () => {
-  const data = await chrome.storage.local.get(['points', 'blacklist']);
+  const data = await chrome.storage.local.get(['points', 'blacklist', 'focusTime', 'normalTime', 'isFocusMode']);
   if (data.points === undefined) await chrome.storage.local.set({ points: 0 });
+  if (data.focusTime === undefined) await chrome.storage.local.set({ focusTime: 0 });
+  if (data.normalTime === undefined) await chrome.storage.local.set({ normalTime: 0 });
+  if (data.isFocusMode === undefined) await chrome.storage.local.set({ isFocusMode: false });
   if (!data.blacklist) await chrome.storage.local.set({ blacklist: DEFAULT_BLACKLIST });
 
   // Set initial tracking state
@@ -37,7 +40,7 @@ async function isUrlBlacklisted(url) {
 async function processUpdate() {
   const now = Date.now();
 
-  // Check for browser restart using session storage (clears on close)
+  // Check for browser restart using session storage
   const session = await chrome.storage.session.get('isActive');
   if (!session.isActive) {
     console.log("New session detected. Resetting timer.");
@@ -46,10 +49,9 @@ async function processUpdate() {
     return;
   }
 
-  const data = await chrome.storage.local.get(['points', 'lastCheckTime', 'currentUrl']);
+  const data = await chrome.storage.local.get(['points', 'focusTime', 'normalTime', 'isFocusMode', 'lastCheckTime', 'currentUrl', 'level']);
 
   if (!data.lastCheckTime) {
-    // Should not happen if initialized, but safe fallback
     await chrome.storage.local.set({ lastCheckTime: now });
     return;
   }
@@ -58,18 +60,24 @@ async function processUpdate() {
   if (durationSeconds <= 0) return; // Time shouldn't go backwards
 
   const isBad = await isUrlBlacklisted(data.currentUrl);
+  const isFocusMode = data.isFocusMode || false;
 
-  // Create engine instance with current points
-  const engine = new EvolutionEngine(data.points || 0);
-  const newPoints = engine.update(durationSeconds, isBad);
-  const newState = engine.getState();
+  // Create engine instance with current points and stats
+  const engine = new EvolutionEngine(data.points || 0, data.focusTime || 0, data.normalTime || 0);
+
+  // Update logic (points + affinity)
+  // Note: update method modifies the instance state
+  engine.update(durationSeconds, isBad, isFocusMode);
+  const newState = engine.getState(); // Now returns 'nature_1', 'cyber_3', 'chaos_5', etc.
 
   // Detect level change
-  const oldLevel = data.level || 'neutral';
+  const oldLevel = data.level || 'neutral'; // fallback for migration
 
   // Save new state and update timestamp
   await chrome.storage.local.set({
-    points: newPoints,
+    points: engine.points,
+    focusTime: engine.focusTime,
+    normalTime: engine.normalTime,
     level: newState,
     lastCheckTime: now
   });
@@ -80,65 +88,63 @@ async function processUpdate() {
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tabs.length > 0) {
       try {
-        await chrome.tabs.sendMessage(tabs[0].id, {
+        chrome.tabs.sendMessage(tabs[0].id, {
           action: "show_evolution",
           level: newState,
           previousLevel: oldLevel
         });
       } catch (e) {
-        console.log("Could not send evolution message (tab likely inactive or restricted):", e);
+        console.log("Could not send evolution message:", e);
       }
     }
   }
 
-  console.log(`[Update] Time: ${durationSeconds.toFixed(1)}s, URL: ${data.currentUrl}, Bad: ${isBad}, Points: ${newPoints.toFixed(1)}, Level: ${newState}`);
+  // Log strictly for debug
+  // console.log(`[Update] Time: ${durationSeconds.toFixed(1)}s, URL: ${data.currentUrl}, Bad: ${isBad}, Focus: ${isFocusMode}, Level: ${newState}`);
 }
 
 // Event Listeners
 
-// 1. Tab Activated (Switching Tabs)
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
-  await processUpdate(); // Account for time on previous tab
-
+  await processUpdate();
   const tab = await chrome.tabs.get(activeInfo.tabId);
   await chrome.storage.local.set({ currentUrl: tab.url || '' });
 });
 
-// 2. Tab Updated (Navigation within tab)
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.url && tab.active) {
-    await processUpdate(); // Account for time on previous URL
+    await processUpdate();
     await chrome.storage.local.set({ currentUrl: changeInfo.url });
   }
 });
 
-// 3. Alarm (Periodic Check)
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === 'tracking_heartbeat') {
-    // Check if the current tab is still active and update its URL just in case
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tabs.length > 0) {
-      // Logic check: if URL changed without firing onUpdated (rare), update it.
-      // But mainly just process the time passed.
       await processUpdate();
-      // Ensure currentUrl is accurate
       await chrome.storage.local.set({ currentUrl: tabs[0].url });
     }
   }
 });
 
-// 4. Handle Window Focus Change (Stop counting if browser loses focus?)
-// Optional: If user switches to another app, should we count time?
-// For now, let's assume "Active Tab" means the browser is open.
-// If we want to pause when Chrome is minimized/unfocused:
 chrome.windows.onFocusChanged.addListener(async (windowId) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) {
-    // Browser lost focus
     await processUpdate();
-    // Maybe set a flag "isTracking = false"?
-    // For simplicity, let's keep tracking if the browser is open.
   } else {
-    // Browser gained focus
     await processUpdate();
+  }
+});
+
+// Listener for Focus Mode Toggle from Popup
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === "toggle_focus_mode") {
+    (async () => {
+      await processUpdate(); // Save pending time first
+      await chrome.storage.local.set({ isFocusMode: message.value });
+      console.log("Focus Mode Toggled:", message.value);
+      sendResponse({ success: true });
+    })();
+    return true; // Keep channel open for async response
   }
 });

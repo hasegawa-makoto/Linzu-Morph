@@ -6,25 +6,30 @@ let currentLang = 'jp'; // Default
 // Initialize Popup
 document.addEventListener('DOMContentLoaded', async () => {
   // Load language preference
-  const data = await chrome.storage.local.get('lang');
+  const data = await chrome.storage.local.get(['lang', 'isFocusMode']);
   if (data.lang) {
     currentLang = data.lang;
   }
   const langSelect = document.getElementById('lang-select');
   if (langSelect) langSelect.value = currentLang;
 
+  const focusToggle = document.getElementById('focus-mode-toggle');
+  if (focusToggle) focusToggle.checked = data.isFocusMode || false;
+
   setupEventListeners();
   await updateUI();
 });
 
 async function updateUI() {
-  const data = await chrome.storage.local.get(['points', 'level']);
+  const data = await chrome.storage.local.get(['points', 'level', 'focusTime', 'normalTime']);
 
   const level = data.level || 'neutral';
   const points = data.points !== undefined ? Math.round(data.points) : 0;
+  const focusTime = data.focusTime || 0;
+  const normalTime = data.normalTime || 0;
 
-  // Re-instantiate engine to use helper methods (stateless for calculation)
-  const engine = new EvolutionEngine(points);
+  // Re-instantiate engine to use helper methods
+  const engine = new EvolutionEngine(points, focusTime, normalTime);
   const nextInfo = engine.getNextLevelInfo();
 
   // 1. Character Image
@@ -33,7 +38,16 @@ async function updateUI() {
   if (imgElement) {
     imgElement.src = imgPath;
     imgElement.onerror = () => {
-      imgElement.src = '../../assets/default_theme/neutral.svg';
+      // Try to fallback gracefully
+      if (level.includes('nature') || level.includes('divine')) {
+         imgElement.src = '../../assets/default_theme/nature_1.svg';
+      } else if (level.includes('cyber')) {
+         imgElement.src = '../../assets/default_theme/cyber_1.svg';
+      } else if (level.includes('chaos') || level.includes('monster')) {
+         imgElement.src = '../../assets/default_theme/chaos_1.svg';
+      } else {
+         imgElement.src = '../../assets/default_theme/neutral.svg';
+      }
     };
   }
 
@@ -115,7 +129,23 @@ function setupEventListeners() {
     });
   }
 
-  // 2. Help Modal
+  // 2. Focus Mode Toggle
+  const focusToggle = document.getElementById('focus-mode-toggle');
+  if (focusToggle) {
+    focusToggle.addEventListener('change', async (e) => {
+       const isEnabled = e.target.checked;
+       // Send message to background to toggle logic immediately
+       try {
+         await chrome.runtime.sendMessage({ action: "toggle_focus_mode", value: isEnabled });
+       } catch (err) {
+         console.log("Error sending toggle message (background might be asleep):", err);
+         // Fallback to storage update, though background handles logic better
+         await chrome.storage.local.set({ isFocusMode: isEnabled });
+       }
+    });
+  }
+
+  // 3. Help Modal
   const helpBtn = document.getElementById('help-btn');
   const helpModal = document.getElementById('help-modal');
   const closeModal = document.querySelector('.close');
@@ -143,7 +173,7 @@ function setupEventListeners() {
     });
   }
 
-  // 3. Blacklist Toggle
+  // 4. Blacklist Toggle
   const blacklistBtn = document.getElementById('toggle-blacklist-btn');
   const blacklistPanel = document.getElementById('blacklist-panel');
   const blacklistInput = document.getElementById('blacklist-input');
@@ -170,7 +200,7 @@ function setupEventListeners() {
     });
   }
 
-  // 4. Backup & Restore
+  // 5. Backup & Restore
   const exportBtn = document.getElementById('export-btn');
   if (exportBtn) {
     exportBtn.addEventListener('click', async () => {

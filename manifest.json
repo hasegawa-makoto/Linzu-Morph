@@ -31,8 +31,8 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "css": ["src/content/animations.css"],
-      "js": ["src/content/content.js"],
+      "css": ["src/content/animations.css", "src/content/overlay.css"],
+      "js": ["src/content/content.js", "src/content/overlay.js"],
       "run_at": "document_end"
     }
   ],

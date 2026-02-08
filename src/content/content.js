@@ -25,14 +25,18 @@ function isBlacklisted(url, blacklist) {
 }
 
 function applyInterference(level) {
-  if (level === 'monster_1') {
-    // Mild interference: Grayscale
+  // If user is in Chaos route, show overlays
+  if (level.includes('chaos')) {
+    document.documentElement.style.filter = 'grayscale(80%)';
+    addOverlay("Warning: Chaos Level Rising...");
+    if (level.includes('chaos_4') || level.includes('chaos_5')) {
+       document.documentElement.style.filter = 'invert(100%) contrast(150%) blur(1px)';
+       addOverlay("CRITICAL CHAOS STATE. ABORT.");
+    }
+  } else if (level.startsWith('monster')) {
+    // Legacy support
     document.documentElement.style.filter = 'grayscale(80%)';
     addOverlay("Warning: Addiction Level RISING. Turn back.");
-  } else if (level === 'monster_2') {
-    // Severe interference: Invert + Blur
-    document.documentElement.style.filter = 'invert(100%) contrast(120%) blur(1px)';
-    addOverlay("MONSTER MODE ACTIVE. GET OFF THIS SITE.");
   }
 }
 
@@ -82,13 +86,17 @@ function showEvolution(level) {
   img.classList.add("linzu-character");
 
   // Determine animation type based on level string
-  // 'neutral', 'divine_1', 'divine_2' -> Good
-  // 'monster_1', 'monster_2' -> Bad
+  // 'nature_X', 'cyber_X', 'chaos_X'
 
-  if (level.startsWith("monster")) {
-    img.classList.add("linzu-anim-monster");
+  if (level.includes("chaos") || level.startsWith("monster")) {
+    img.classList.add("anim-crawl-creepy");
+  } else if (level.includes("cyber")) {
+    img.classList.add("anim-glitch-teleport");
+  } else if (level.includes("nature") || level.startsWith("divine")) {
+    img.classList.add("anim-float-sin");
   } else {
-    img.classList.add("linzu-anim-divine");
+    // Default / Baby
+    img.classList.add("anim-crawl");
   }
 
   container.appendChild(img);
@@ -99,7 +107,7 @@ function showEvolution(level) {
     if (container && container.parentNode) {
       container.remove();
     }
-  }, 4500); // slightly longer than 4s animation
+  }, 8000); // 8s to cover longest animation
 }
 
 // Run on load
